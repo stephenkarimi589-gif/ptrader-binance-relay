@@ -14,6 +14,7 @@
  *   BINANCE_BASE default https://api.binance.com
  *
  * Health check: GET /healthz
+ * Egress IP:    GET /whoami   with header X-Relay-Token
  * Calls:        POST /binance  with headers X-Relay-Token, X-Binance-Method,
  *               X-Binance-Path, X-MBX-APIKEY
  */
@@ -57,6 +58,21 @@ const server = createServer(async (req, res) => {
       binance = `unreachable: ${String(error.message || error)}`;
     }
     return send(res, 200, { ok: true, relay: 'up', binance });
+  }
+
+  if (req.method === 'GET' && url.pathname === '/whoami') {
+    if (!sameToken(req.headers['x-relay-token'])) {
+      return send(res, 401, { ok: false, message: 'Bad relay token' });
+    }
+    let ip = 'unknown';
+    try {
+      const probe = await fetch('https://api.ipify.org?format=json', { signal: AbortSignal.timeout(8000) });
+      const body = await probe.json();
+      ip = String(body.ip || 'unknown');
+    } catch (error) {
+      ip = `error: ${String(error.message || error)}`;
+    }
+    return send(res, 200, { ok: true, ip });
   }
 
   if (req.method !== 'POST' || url.pathname !== '/binance') {
