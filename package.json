@@ -1,0 +1,10 @@
+{
+  "name": "binance-relay",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Forwarder that lets the P. Trader site reach Binance from an allowed country.",
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}
