@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Forwarder that lets the P. Trader site reach Binance from an allowed country.",
   "scripts": {
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "test": "node --test"
   }
 }
