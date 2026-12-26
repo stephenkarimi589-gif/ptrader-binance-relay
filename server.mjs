@@ -102,6 +102,10 @@ const server = createServer(async (req, res) => {
     return send(res, 401, { ok: false, message: 'Unauthorized' });
   }
   if (!rateAllowed(req)) return send(res, 429, { ok: false, message: 'Relay rate limit exceeded.' });
+  if (Number(req.headers['content-length'] || 0) > 0 || req.headers['transfer-encoding']) {
+    req.resume();
+    return send(res, 400, { ok: false, message: 'Request bodies are not accepted by this read-only relay.' });
+  }
 
   let target;
   try {
@@ -114,7 +118,13 @@ const server = createServer(async (req, res) => {
 
   const headers = { Accept: 'application/json' };
   const apiKey = req.headers['x-mbx-apikey'];
-  if (apiKey) headers['X-MBX-APIKEY'] = String(apiKey);
+  if (apiKey !== undefined) {
+    const key = String(apiKey);
+    if (key.length > 128 || !/^[A-Za-z0-9_-]+$/.test(key)) {
+      return send(res, 400, { ok: false, message: 'Invalid Binance API key header.' });
+    }
+    headers['X-MBX-APIKEY'] = key;
+  }
 
   try {
     const upstream = await fetch(target, {
